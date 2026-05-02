@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DecodeLabs — API Test Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <div class="badge">DecodeLabs — Project 2</div>
+        <h1>Backend <span>API</span> Dashboard</h1>
+        <p>Test all your REST API endpoints visually. Make sure your Node.js server is running on port 3000.</p>
+    </header>
+
+    <div class="status-bar">
+        <div class="status-item">
+            <div class="status-dot" id="statusDot"></div>
+            <strong id="statusText">Checking...</strong>
+        </div>
+        <div class="status-item">
+            <span>URL:</span>
+            <strong id="serverUrl">http://localhost:3000</strong>
+        </div>
+        <div class="status-item">
+            <button class="btn btn-secondary" style="width:auto; padding:6px 14px; font-size:12px;" onclick="checkHealth()">
+                <i class="fas fa-sync-alt"></i> Recheck
+            </button>
+        </div>
+    </div>
+
+    <div class="grid">
+
+        <!-- Left Column -->
+        <div class="card">
+            <div class="card-title"><i class="fas fa-bolt"></i> API Endpoints</div>
+            <div class="endpoint-grid">
+                <button class="endpoint-btn" onclick="hitEndpoint('GET', '/api/health')">
+                    <span class="method-tag get">GET</span>
+                    <span class="endpoint-path">/api/health</span>
+                </button>
+                <button class="endpoint-btn" onclick="hitEndpoint('GET', '/api/users')">
+                    <span class="method-tag get">GET</span>
+                    <span class="endpoint-path">/api/users</span>
+                </button>
+                <button class="endpoint-btn" onclick="hitEndpoint('GET', '/api/users/1')">
+                    <span class="method-tag get">GET</span>
+                    <span class="endpoint-path">/api/users/:id</span>
+                </button>
+                <button class="endpoint-btn" onclick="toggleForm('create')">
+                    <span class="method-tag post">POST</span>
+                    <span class="endpoint-path">/api/users</span>
+                </button>
+                <button class="endpoint-btn" onclick="toggleForm('update')">
+                    <span class="method-tag put">PUT</span>
+                    <span class="endpoint-path">/api/users/:id</span>
+                </button>
+                <button class="endpoint-btn" onclick="toggleForm('delete')">
+                    <span class="method-tag delete">DELETE</span>
+                    <span class="endpoint-path">/api/users/:id</span>
+                </button>
+            </div>
+
+            <!-- ========== CREATE USER FORM ========== -->
+            <div class="form-panel" id="form-create" style="margin-top: 20px;">
+                <div class="form-section-title">Create User</div>
+                <div class="form-section-desc">POST /api/users — Naya user banane ke liye form bharein</div>
+
+                <!-- Backend errors box -->
+                <div class="backend-errors" id="createBackendErrors">
+                    <div class="errors-title"><i class="fas fa-exclamation-triangle"></i> Server Validation Errors</div>
+                    <ul id="createBackendErrorsList"></ul>
+                </div>
+
+                <div class="form-group">
+                    <label>Name <span class="required-star">*</span></label>
+                    <div class="input-wrapper">
+                        <input type="text" id="createName" placeholder="e.g. Ali Hassan"
+                               oninput="validateCreateField('name')"
+                               onblur="validateCreateField('name')">
+                        <i class="fas fa-check-circle field-icon" id="createNameIcon"></i>
+                    </div>
+                    <div class="field-msg" id="createNameMsg"><i></i><span></span></div>
+                </div>
+
+                <div class="form-group">
+                    <label>Email <span class="required-star">*</span></label>
+                    <div class="input-wrapper">
+                        <input type="email" id="createEmail" placeholder="e.g. ali@example.com"
+                               oninput="validateCreateField('email')"
+                               onblur="validateCreateField('email')">
+                        <i class="fas fa-check-circle field-icon" id="createEmailIcon"></i>
+                    </div>
+                    <div class="field-msg" id="createEmailMsg"><i></i><span></span></div>
+                </div>
+
+                <div class="inline-forms">
+                    <div class="form-group">
+                        <label>Age <span class="required-star">*</span></label>
+                        <div class="input-wrapper">
+                            <input type="number" id="createAge" placeholder="e.g. 22" min="16" max="100"
+                                   oninput="validateCreateField('age')"
+                                   onblur="validateCreateField('age')">
+                            <i class="fas fa-check-circle field-icon" id="createAgeIcon"></i>
+                        </div>
+                        <div class="field-msg" id="createAgeMsg"><i></i><span></span></div>
+                    </div>
+                    <div class="form-group">
+                        <label>Role</label>
+                        <div class="input-wrapper">
+                            <select id="createRole">
+                                <option value="intern">Intern</option>
+                                <option value="developer">Developer</option>
+                                <option value="designer">Designer</option>
+                                <option value="manager">Manager</option>
+                                <option value="admin">Admin</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <button class="btn btn-primary" id="createBtn" onclick="createUser()">
+                    <span class="spinner"></span>
+                    <span class="btn-text"><i class="fas fa-plus"></i> Create User</span>
+                </button>
+            </div>
+
+            <!-- ========== UPDATE USER FORM ========== -->
+            <div class="form-panel" id="form-update" style="margin-top: 20px;">
+                <div class="form-section-title">Update User</div>
+                <div class="form-section-desc">PUT /api/users/:id — User ki details update karein</div>
+
+                <div class="backend-errors" id="updateBackendErrors">
+                    <div class="errors-title"><i class="fas fa-exclamation-triangle"></i> Server Validation Errors</div>
+                    <ul id="updateBackendErrorsList"></ul>
+                </div>
+
+                <div class="form-group">
+                    <label>User ID <span class="required-star">*</span></label>
+                    <div class="input-wrapper">
+                        <input type="number" id="updateId" placeholder="e.g. 1" min="1"
+                               oninput="validateUpdateField('id')"
+                               onblur="validateUpdateField('id')">
+                        <i class="fas fa-check-circle field-icon" id="updateIdIcon"></i>
+                    </div>
+                    <div class="field-msg" id="updateIdMsg"><i></i><span></span></div>
+                    <div class="help-text">Jo user update karna hai uska ID daalein</div>
+                </div>
+
+                <div class="form-group">
+                    <label>Name</label>
+                    <div class="input-wrapper">
+                        <input type="text" id="updateName" placeholder="New name (optional)"
+                               oninput="validateUpdateField('name')"
+                               onblur="validateUpdateField('name')">
+                        <i class="fas fa-check-circle field-icon" id="updateNameIcon"></i>
+                    </div>
+                    <div class="field-msg" id="updateNameMsg"><i></i><span></span></div>
+                </div>
+
+                <div class="form-group">
+                    <label>Email</label>
+                    <div class="input-wrapper">
+                        <input type="email" id="updateEmail" placeholder="New email (optional)"
+                               oninput="validateUpdateField('email')"
+                               onblur="validateUpdateField('email')">
+                        <i class="fas fa-check-circle field-icon" id="updateEmailIcon"></i>
+                    </div>
+                    <div class="field-msg" id="updateEmailMsg"><i></i><span></span></div>
+                </div>
+
+                <div class="inline-forms">
+                    <div class="form-group">
+                        <label>Age</label>
+                        <div class="input-wrapper">
+                            <input type="number" id="updateAge" placeholder="New age" min="16" max="100"
+                                   oninput="validateUpdateField('age')"
+                                   onblur="validateUpdateField('age')">
+                            <i class="fas fa-check-circle field-icon" id="updateAgeIcon"></i>
+                        </div>
+                        <div class="field-msg" id="updateAgeMsg"><i></i><span></span></div>
+                    </div>
+                    <div class="form-group">
+                        <label>Role</label>
+                        <div class="input-wrapper">
+                            <select id="updateRole">
+                                <option value="">— Keep same —</option>
+                                <option value="intern">Intern</option>
+                                <option value="developer">Developer</option>
+                                <option value="designer">Designer</option>
+                                <option value="manager">Manager</option>
+                                <option value="admin">Admin</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <button class="btn btn-primary" id="updateBtn" onclick="updateUser()">
+                    <span class="spinner"></span>
+                    <span class="btn-text"><i class="fas fa-pen"></i> Update User</span>
+                </button>
+            </div>
+
+            <!-- ========== DELETE USER FORM ========== -->
+            <div class="form-panel" id="form-delete" style="margin-top: 20px;">
+                <div class="form-section-title">Delete User</div>
+                <div class="form-section-desc">DELETE /api/users/:id — User ko delete karein</div>
+
+                <div class="form-group">
+                    <label>User ID <span class="required-star">*</span></label>
+                    <div class="input-wrapper">
+                        <input type="number" id="deleteId" placeholder="e.g. 3" min="1"
+                               oninput="validateDeleteField()"
+                               onblur="validateDeleteField()">
+                        <i class="fas fa-check-circle field-icon" id="deleteIdIcon"></i>
+                    </div>
+                    <div class="field-msg" id="deleteIdMsg"><i></i><span></span></div>
+                </div>
+
+                <button class="btn btn-danger" id="deleteBtn" onclick="deleteUser()">
+                    <span class="spinner"></span>
+                    <span class="btn-text"><i class="fas fa-trash"></i> Delete User</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Right Column -->
+        <div class="card">
+            <div class="card-title"><i class="fas fa-users"></i> Current Users</div>
+            <button class="btn btn-secondary" style="margin-bottom: 16px;" onclick="hitEndpoint('GET', '/api/users')">
+                <i class="fas fa-refresh"></i> Refresh List
+            </button>
+            <div id="usersListContainer">
+                <div class="empty-state">
+                    <i class="fas fa-database"></i>
+                    <p>Click "Refresh List" to load users from server</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Response Area -->
+        <div class="card response-area">
+            <div class="response-header">
+                <div class="card-title" style="margin-bottom:0;"><i class="fas fa-terminal"></i> Response</div>
+                <div style="display:flex; align-items:center; gap:12px;">
+                    <span class="response-time" id="responseTime"></span>
+                    <span class="status-code" id="statusCode" style="display:none;"></span>
+                </div>
+            </div>
+            <div class="response-body" id="responseBody">
+                <div class="empty-state">
+                    <i class="fas fa-arrow-left"></i>
+                    <p>Click any endpoint to see the response here</p>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<!-- Toast Container — multiple toasts support -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+    const BASE_URL = 'http://localhost:3000';
+    let toastCounter = 0;
+
+    document.addEventListener('DOMContentLoaded', () => {
+        checkHealth();
+    });
+
+    // =============================================
+    // VALIDATION RULES — Client Side
+    // =============================================
+    const rules = {
+        name: (val) => {
+            if (!val || !val.trim()) return 'Name field is required. Please enter the user\'s full name.';
+            if (val.trim().length < 2) return 'Name is too short. It must be at least 2 characters.';
+            if (val.trim().length > 50) return 'Name is too long. Maximum 50 characters allowed.';
+            return '';
+        },
+        email: (val) => {
+            if (!val || !val.trim()) return 'Email address is required. Please provide a valid email.';
+            const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            if (!re.test(val.trim())) return 'Invalid email format. Example: ali@example.com';
+            return '';
+        },
+        age: (val) => {
+            if (val === '' || val === null || val === undefined) return 'Age is required. Please enter the user\'s age.';
+            const n = parseInt(val, 10);
+            if (isNaN(n)) return 'Age must be a valid number.';
+            if (!Number.isInteger(n)) return 'Age must be a whole number. Decimals are not allowed.';
+            if (n < 16) return 'Age cannot be less than 16. Minimum age requirement is 16.';
+            if (n > 100) return 'Age cannot exceed 100. Please enter a valid age.';
+            return '';
+        },
+        id: (val) => {
+            if (val === '' || val === null || val === undefined) return 'User ID is required. Please enter a valid ID.';
+            const n = parseInt(val, 10);
+            if (isNaN(n) || n < 1) return 'ID must be a positive integer. Example: 1, 2, 3...';
+            return '';
+        }
+    };
+
+    // =============================================
+    // FIELD UI HELPERS
+    // =============================================
+    function setFieldState(inputId, iconId, msgId, errorMsg, successMsg) {
+        const input = document.getElementById(inputId);
+        const icon = document.getElementById(iconId);
+        const msgEl = document.getElementById(msgId);
+        const msgIcon = msgEl.querySelector('i');
+        const msgText = msgEl.querySelector('span');
+
+        // Reset
+        input.classList.remove('valid', 'invalid');
+        icon.classList.remove('visible', 'valid', 'invalid');
+        icon.className = 'fas fa-check-circle field-icon';
+        msgEl.classList.remove('show', 'error', 'success');
+
+        if (errorMsg) {
+            // Invalid state
+            input.classList.add('invalid');
+            icon.className = 'fas fa-times-circle field-icon visible invalid';
+            msgEl.classList.add('show', 'error');
+            msgIcon.className = 'fas fa-exclamation-circle';
+            msgText.textContent = errorMsg;
+        } else if (successMsg) {
+            // Valid state
+            input.classList.add('valid');
+            icon.className = 'fas fa-check-circle field-icon visible valid';
+            msgEl.classList.add('show', 'success');
+            msgIcon.className = 'fas fa-check-circle';
+            msgText.textContent = successMsg;
+        }
+        // else: clean state — no message
+    }
+
+    function clearFieldState(inputId, iconId, msgId) {
+        const input = document.getElementById(inputId);
+        const icon = document.getElementById(iconId);
+        const msgEl = document.getElementById(msgId);
+        input.classList.remove('valid', 'invalid');
+        icon.classList.remove('visible', 'valid', 'invalid');
+        icon.className = 'fas fa-check-circle field-icon';
+        msgEl.classList.remove('show', 'error', 'success');
+    }
+
+    function showBackendErrors(containerId, listId, errors) {
+        const container = document.getElementById(containerId);
+        const list = document.getElementById(listId);
+        if (!errors || errors.length === 0) {
+            container.classList.remove('show');
+            return;
+        }
+        list.innerHTML = errors.map(e => `<li>${escapeHtml(e)}</li>`).join('');
+        container.classList.add('show');
+    }
+
+    function hideBackendErrors(containerId) {
+        document.getElementById(containerId).classList.remove('show');
+    }
+
+    // =============================================
+    // CREATE FORM — Real-time validation
+    // =============================================
+    function validateCreateField(field) {
+        const val = document.getElementById(`create${capitalize(field)}`).value;
+        const error = rules[field] ? rules[field](val) : '';
+        const iconId = `create${capitalize(field)}Icon`;
+        const msgId = `create${capitalize(field)}Msg`;
+        const inputId = `create${capitalize(field)}`;
+
+        if (val === '' && field !== 'name' && field !== 'email' && field !== 'age') {
+            clearFieldState(inputId, iconId, msgId);
+            return !error;
+        }
+
+        if (error) {
+            setFieldState(inputId, iconId, msgId, error, '');
+            return false;
+        } else {
+            const successMap = {
+                name: 'Looks good!',
+                email: 'Valid email format.',
+                age: 'Valid age.'
+            };
+            setFieldState(inputId, iconId, msgId, '', successMap[field] || '');
+            return true;
+        }
+    }
+
+    function validateFullCreateForm() {
+        const nameOk = validateCreateField('name');
+        const emailOk = validateCreateField('email');
+        const ageOk = validateCreateField('age');
+        return nameOk && emailOk && ageOk;
+    }
+
+    // =============================================
+    // UPDATE FORM — Real-time validation
+    // =============================================
+    function validateUpdateField(field) {
+        const val = document.getElementById(`update${capitalize(field)}`).value;
+        const iconId = `update${capitalize(field)}Icon`;
+        const msgId = `update${capitalize(field)}Msg`;
+        const inputId = `update${capitalize(field)}`;
+
+        // Optional fields — agar empty hai toh clean state
+        if (val === '' && field !== 'id') {
+            clearFieldState(inputId, iconId, msgId);
+            return true; // optional hai, toh pass
+        }
+
+        const error = rules[field] ? rules[field](val) : '';
+
+        if (error) {
+            setFieldState(inputId, iconId, msgId, error, '');
+            return false;
+        } else {
+            const successMap = {
+                id: 'Valid user ID.',
+                name: 'Looks good!',
+                email: 'Valid email format.',
+                age: 'Valid age.'
+            };
+            setFieldState(inputId, iconId, msgId, '', successMap[field] || '');
+            return true;
+        }
+    }
+
+    function validateFullUpdateForm() {
+        const idOk = validateUpdateField('id');
+        const nameVal = document.getElementById('updateName').value.trim();
+        const emailVal = document.getElementById('updateEmail').value.trim();
+        const ageVal = document.getElementById('updateAge').value;
+        const roleVal = document.getElementById('updateRole').value;
+
+        if (!idOk) return false;
+
+        // Kam se kam ek field toh fill karo
+        if (!nameVal && !emailVal && !ageVal && !roleVal) {
+            showToast('Please fill at least one field to update (Name, Email, Age, or Role).', 'warning');
+            return false;
+        }
+
+        // Jo fields fill hain unhe validate karo
+        if (nameVal && !validateUpdateField('name')) return false;
+        if (emailVal && !validateUpdateField('email')) return false;
+        if (ageVal && !validateUpdateField('age')) return false;
+
+        return true;
+    }
+
+    // =============================================
+    // DELETE FORM — Validation
+    // =============================================
+    function validateDeleteField() {
+        const val = document.getElementById('deleteId').value;
+        const error = rules.id(val);
+
+        if (error) {
+            setFieldState('deleteId', 'deleteIdIcon', 'deleteIdMsg', error, '');
+            return false;
+        } else {
+            setFieldState('deleteId', 'deleteIdIcon', 'deleteIdMsg', '', 'Valid user ID.');
+            return true;
+        }
+    }
+
+    // =============================================
+    // BUTTON HELPERS
+    // =============================================
+    function setBtnLoading(btnId, loading) {
+        const btn = document.getElementById(btnId);
+        if (loading) {
+            btn.classList.add('loading');
+            btn.disabled = true;
+        } else {
+            btn.classList.remove('loading');
+            btn.disabled = false;
+        }
+    }
+
+    function shakeForm(panelId) {
+        const panel = document.getElementById(panelId);
+        panel.classList.remove('shake');
+        // Trigger reflow to restart animation
+        void panel.offsetWidth;
+        panel.classList.add('shake');
+        setTimeout(() => panel.classList.remove('shake'), 600);
+    }
+
+    function clearCreateForm() {
+        document.getElementById('createName').value = '';
+        document.getElementById('createEmail').value = '';
+        document.getElementById('createAge').value = '';
+        document.getElementById('createRole').value = 'intern';
+        clearFieldState('createName', 'createNameIcon', 'createNameMsg');
+        clearFieldState('createEmail', 'createEmailIcon', 'createEmailMsg');
+        clearFieldState('createAge', 'createAgeIcon', 'createAgeMsg');
+        hideBackendErrors('createBackendErrors');
+    }
+
+    function clearUpdateForm() {
+        document.getElementById('updateId').value = '';
+        document.getElementById('updateName').value = '';
+        document.getElementById('updateEmail').value = '';
+        document.getElementById('updateAge').value = '';
+        document.getElementById('updateRole').value = '';
+        clearFieldState('updateId', 'updateIdIcon', 'updateIdMsg');
+        clearFieldState('updateName', 'updateNameIcon', 'updateNameMsg');
+        clearFieldState('updateEmail', 'updateEmailIcon', 'updateEmailMsg');
+        clearFieldState('updateAge', 'updateAgeIcon', 'updateAgeMsg');
+        hideBackendErrors('updateBackendErrors');
+    }
+
+    function clearDeleteForm() {
+        document.getElementById('deleteId').value = '';
+        clearFieldState('deleteId', 'deleteIdIcon', 'deleteIdMsg');
+    }
+
+    // =============================================
+    // API CALLS
+    // =============================================
+    async function checkHealth() {
+        const dot = document.getElementById('statusDot');
+        const text = document.getElementById('statusText');
+
+        dot.className = 'status-dot';
+        text.textContent = 'Checking...';
+
+        try {
+            const start = performance.now();
+            const res = await fetch(`${BASE_URL}/api/health`);
+            const time = Math.round(performance.now() - start);
+
+            dot.className = 'status-dot online';
+            text.textContent = 'Server Online';
+            showToast(`Server is healthy — responded in ${time}ms`, 'success');
+        } catch (err) {
+            dot.className = 'status-dot offline';
+            text.textContent = 'Server Offline';
+            showToast('Cannot connect to server. Make sure Node.js is running on port 3000.', 'error');
+        }
+    }
+
+    async function hitEndpoint(method, path) {
+        const startTime = performance.now();
+        try {
+            const options = { method, headers: { 'Content-Type': 'application/json' } };
+            const res = await fetch(`${BASE_URL}${path}`, options);
+            const elapsed = Math.round(performance.now() - startTime);
+            const data = await res.json();
+            showResponse(res.status, elapsed, data);
+            if (path === '/api/users' && method === 'GET' && data.success) {
+                renderUsersTable(data.data);
+            }
+        } catch (err) {
+            const elapsed = Math.round(performance.now() - startTime);
+            showResponse(0, elapsed, { success: false, message: `Network Error: ${err.message}. Is the server running on port 3000?` });
+        }
+    }
+
+    async function createUser() {
+        hideBackendErrors('createBackendErrors');
+
+        if (!validateFullCreateForm()) {
+            shakeForm('form-create');
+            showToast('Please fix the errors above before submitting.', 'error');
+            return;
+        }
+
+        const name = document.getElementById('createName').value.trim();
+        const email = document.getElementById('createEmail').value.trim();
+        const age = parseInt(document.getElementById('createAge').value, 10);
+        const role = document.getElementById('createRole').value;
+
+        setBtnLoading('createBtn', true);
+        const startTime = performance.now();
+
+        try {
+            const res = await fetch(`${BASE_URL}/api/users`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name, email, age, role })
+            });
+            const elapsed = Math.round(performance.now() - startTime);
+            const data = await res.json();
+
+            showResponse(res.status, elapsed, data);
+
+            if (res.status === 201) {
+                clearCreateForm();
+                showToast(`User "${name}" created successfully!`, 'success');
+                hitEndpoint('GET', '/api/users');
+            } else {
+                // Backend se aaye errors dikhao
+                if (data.errors && data.errors.length > 0) {
+                    showBackendErrors('createBackendErrors', 'createBackendErrorsList', data.errors);
+                    shakeForm('form-create');
+                    showToast(`${data.errors.length} validation error(s) from server.`, 'error');
+                } else {
+                    showToast(data.message || 'Failed to create user.', 'error');
+                }
+            }
+        } catch (err) {
+            const elapsed = Math.round(performance.now() - startTime);
+            showResponse(0, elapsed, { success: false, message: `Network Error: ${err.message}` });
+            showToast('Network error — server unreachable.', 'error');
+        } finally {
+            setBtnLoading('createBtn', false);
+        }
+    }
+
+    async function updateUser() {
+        hideBackendErrors('updateBackendErrors');
+
+        if (!validateFullUpdateForm()) {
+            shakeForm('form-update');
+            return;
+        }
+
+        const id = parseInt(document.getElementById('updateId').value, 10);
+        const name = document.getElementById('updateName').value.trim();
+        const email = document.getElementById('updateEmail').value.trim();
+        const ageVal = document.getElementById('updateAge').value;
+        const role = document.getElementById('updateRole').value;
+
+        const body = {};
+        if (name) body.name = name;
+        if (email) body.email = email;
+        if (ageVal) body.age = parseInt(ageVal, 10);
+        if (role) body.role = role;
+
+        setBtnLoading('updateBtn', true);
+        const startTime = performance.now();
+
+        try {
+            const res = await fetch(`${BASE_URL}/api/users/${id}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body)
+            });
+            const elapsed = Math.round(performance.now() - startTime);
+            const data = await res.json();
+
+            showResponse(res.status, elapsed, data);
+
+            if (res.status === 200) {
+                clearUpdateForm();
+                showToast(`User #${id} updated successfully!`, 'success');
+                hitEndpoint('GET', '/api/users');
+            } else {
+                if (data.errors && data.errors.length > 0) {
+                    showBackendErrors('updateBackendErrors', 'updateBackendErrorsList', data.errors);
+                    shakeForm('form-update');
+                    showToast(`${data.errors.length} validation error(s) from server.`, 'error');
+                } else {
+                    showToast(data.message || 'Failed to update user.', 'error');
+                }
+            }
+        } catch (err) {
+            const elapsed = Math.round(performance.now() - startTime);
+            showResponse(0, elapsed, { success: false, message: `Network Error: ${err.message}` });
+            showToast('Network error — server unreachable.', 'error');
+        } finally {
+            setBtnLoading('updateBtn', false);
+        }
+    }
+
+    async function deleteUser() {
+        if (!validateDeleteField()) {
+            shakeForm('form-delete');
+            showToast('Please enter a valid User ID to delete.', 'error');
+            return;
+        }
+
+        const id = parseInt(document.getElementById('deleteId').value, 10);
+
+        setBtnLoading('deleteBtn', true);
+        const startTime = performance.now();
+
+        try {
+            const res = await fetch(`${BASE_URL}/api/users/${id}`, {
+                method: 'DELETE',
+                headers: { 'Content-Type': 'application/json' }
+            });
+            const elapsed = Math.round(performance.now() - startTime);
+            const data = await res.json();
+
+            showResponse(res.status, elapsed, data);
+
+            if (res.status === 200) {
+                clearDeleteForm();
+                showToast(`User #${id} has been deleted permanently.`, 'success');
+                hitEndpoint('GET', '/api/users');
+            } else {
+                showToast(data.message || 'Failed to delete user.', 'error');
+            }
+        } catch (err) {
+            const elapsed = Math.round(performance.now() - startTime);
+            showResponse(0, elapsed, { success: false, message: `Network Error: ${err.message}` });
+            showToast('Network error — server unreachable.', 'error');
+        } finally {
+            setBtnLoading('deleteBtn', false);
+        }
+    }
+
+    // =============================================
+    // RESPONSE DISPLAY
+    // =============================================
+    function showResponse(statusCode, timeMs, data) {
+        const codeEl = document.getElementById('statusCode');
+        const timeEl = document.getElementById('responseTime');
+        const bodyEl = document.getElementById('responseBody');
+
+        codeEl.style.display = 'inline-block';
+        codeEl.className = 'status-code';
+        if (statusCode === 200) codeEl.classList.add('s200');
+        else if (statusCode === 201) codeEl.classList.add('s201');
+        else if (statusCode === 400) codeEl.classList.add('s400');
+        else if (statusCode === 404) codeEl.classList.add('s404');
+        else if (statusCode === 409) codeEl.classList.add('s409');
+        else if (statusCode === 500) codeEl.classList.add('s500');
+        else codeEl.classList.add('s0');
+        codeEl.textContent = statusCode === 0 ? 'ERR' : statusCode;
+
+        timeEl.textContent = `${timeMs}ms`;
+        bodyEl.innerHTML = syntaxHighlight(JSON.stringify(data, null, 2));
+    }
+
+    function syntaxHighlight(json) {
+        json = json.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        return json.replace(
+            /("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?|\bnull\b)/g,
+            function (match) {
+                let cls = 'number';
+                if (/^"/.test(match)) {
+                    if (/:$/.test(match)) cls = 'key';
+                    else cls = 'string';
+                } else if (/true|false/.test(match)) {
+                    cls = 'boolean';
+                } else if (/null/.test(match)) {
+                    cls = 'null';
+                }
+                return '<span class="' + cls + '">' + match + '</span>';
+            }
+        );
+    }
+
+    // =============================================
+    // USERS TABLE
+    // =============================================
+    function renderUsersTable(users) {
+        const container = document.getElementById('usersListContainer');
+        if (!users || users.length === 0) {
+            container.innerHTML = `
+                <div class="empty-state">
+                    <i class="fas fa-user-slash"></i>
+                    <p>No users found in the database</p>
+                </div>
+            `;
+            return;
+        }
+
+        let html = `
+            <table class="users-table">
+                <thead>
+                    <tr><th>ID</th><th>Name</th><th>Email</th><th>Age</th><th>Role</th></tr>
+                </thead>
+                <tbody>
+        `;
+        users.forEach(u => {
+            html += `
+                <tr>
+                    <td>${u.id}</td>
+                    <td style="color:var(--fg); font-family:var(--font);">${escapeHtml(u.name)}</td>
+                    <td>${escapeHtml(u.email)}</td>
+                    <td>${u.age}</td>
+                    <td><span class="role-badge ${u.role}">${u.role}</span></td>
+                </tr>
+            `;
+        });
+        html += '</tbody></table>';
+        container.innerHTML = html;
+    }
+
+    // =============================================
+    // FORM TOGGLE
+    // =============================================
+    function toggleForm(type) {
+        const panels = document.querySelectorAll('.form-panel');
+        const target = document.getElementById(`form-${type}`);
+        if (target.classList.contains('active')) {
+            target.classList.remove('active');
+            return;
+        }
+        panels.forEach(p => p.classList.remove('active'));
+        target.classList.add('active');
+        target.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    // =============================================
+    // TOAST — Enhanced with icons, stacking
+    // =============================================
+    function showToast(message, type = 'success') {
+        const container = document.getElementById('toastContainer');
+        const id = `toast-${++toastCounter}`;
+
+        const iconMap = {
+            success: 'fas fa-check-circle',
+            error: 'fas fa-times-circle',
+            warning: 'fas fa-exclamation-triangle'
+        };
+
+        const toast = document.createElement('div');
+        toast.className = `toast ${type}`;
+        toast.id = id;
+        toast.innerHTML = `<i class="${iconMap[type] || iconMap.success}"></i><span>${message}</span>`;
+        container.appendChild(toast);
+
+        // Trigger show animation
+        requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+                toast.classList.add('show');
+            });
+        });
+
+        // Auto remove after 4s
+        setTimeout(() => {
+            toast.classList.remove('show');
+            setTimeout(() => toast.remove(), 500);
+        }, 4000);
+    }
+
+    // =============================================
+    // UTILS
+    // =============================================
+    function capitalize(str) {
+        return str.charAt(0).toUpperCase() + str.slice(1);
+    }
+
+    function escapeHtml(str) {
+        const div = document.createElement('div');
+        div.textContent = str;
+        return div.innerHTML;
+    }
+</script>
+
+</body>
+</html>
